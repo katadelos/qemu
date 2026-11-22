@@ -2161,6 +2161,7 @@ enum arm_features {
      * CPU types added in future.
      */
     ARM_FEATURE_BACKCOMPAT_CNTFRQ, /* 62.5MHz timer default */
+    ARM_FEATURE_SCTLR_BRANCH_PREFETCH, /* ARM11 prefetched A32 branch */
 };
 
 static inline int arm_feature(const CPUARMState *env, int feature)

@@ -1968,7 +1968,7 @@ static void do_coproc_insn(DisasContext *s, int cpnum, int is64,
          * but allow this to be suppressed by the register definition
          * (usually only necessary to work around guest bugs).
          */
-        need_exit_tb = true;
+        need_exit_tb |= !s->sctlr_branch_prefetched;
     }
     if (need_exit_tb) {
         gen_lookup_tb(s);
@@ -6582,6 +6582,18 @@ static void arm_tr_translate_insn(DisasContextBase *dcbase, CPUState *cpu)
 
     dc->pc_curr = pc;
     insn = arm_ldl_code(env, &dc->base, pc, dc->sctlr_b);
+    dc->sctlr_branch_prefetched = false;
+    if (arm_dc_feature(dc, ARM_FEATURE_SCTLR_BRANCH_PREFETCH) &&
+        (insn & 0xffff0fff) == 0xee010f10 && /* MCR p15,0,Rt,c1,c0,0 */
+        dc->base.num_insns < dc->base.max_insns && dc->base.host_addr[0]) {
+        /*
+         * ARM11 can execute the already fetched MOV PC,Rm after a change
+         * of address translation. The branch itself does no memory access;
+         * its target is fetched with the new SCTLR. Stay within this page.
+         */
+        uint32_t next = arm_ldl_code(env, &dc->base, pc + 4, dc->sctlr_b);
+        dc->sctlr_branch_prefetched = (next & 0xfffffff0) == 0xe1a0f000;
+    }
     dc->insn = insn;
     dc->base.pc_next = pc + 4;
     disas_arm_insn(dc, insn);

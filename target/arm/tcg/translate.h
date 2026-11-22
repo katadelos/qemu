@@ -108,6 +108,7 @@ typedef struct DisasContext {
     uint64_t features; /* CPU features bits */
     bool aarch64;
     bool thumb;
+    bool sctlr_branch_prefetched;
     bool lse2;
     /*
      * Because unallocated encodings generate different exception syndrome

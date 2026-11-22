@@ -80,9 +80,13 @@ static const unsigned char pl081_id[] =
 
 static void pl080_update(PL080State *s)
 {
+    uint8_t pending = (s->tc_int & s->tc_mask) | (s->err_int & s->err_mask);
     bool tclevel = (s->tc_int & s->tc_mask);
     bool errlevel = (s->err_int & s->err_mask);
 
+    for (int i = 0; i < s->nchannels; i++) {
+        qemu_set_irq(s->channel_irq[i], extract32(pending, i, 1));
+    }
     qemu_set_irq(s->interr, errlevel);
     qemu_set_irq(s->inttc, tclevel);
     qemu_set_irq(s->irq, errlevel || tclevel);
@@ -138,6 +142,10 @@ again:
             src_id = (ch->conf >> 1) & 0x1f;
             dest_id = (ch->conf >> 6) & 0x1f;
             size = ch->ctrl & 0xfff;
+            /* CXD4132 encodes a 4096-element memory copy with count 0. */
+            if (s->zero_count_4k && flow == 0 && size == 0) {
+                size = 4096;
+            }
             req = s->req_single | s->req_burst;
             switch (flow) {
             case 0:
@@ -397,6 +405,7 @@ static void pl080_reset(DeviceState *dev)
         s->chan[i].ctrl = 0;
         s->chan[i].conf = 0;
     }
+    pl080_update(s);
 }
 
 static void pl080_init(Object *obj)
@@ -421,6 +430,7 @@ static void pl080_realize(DeviceState *dev, Error **errp)
         return;
     }
 
+    qdev_init_gpio_out_named(dev, s->channel_irq, "channel-irq", s->nchannels);
     address_space_init(&s->downstream_as, s->downstream, "pl080-downstream");
 }
 
@@ -432,6 +442,7 @@ static void pl081_init(Object *obj)
 }
 
 static const Property pl080_properties[] = {
+    DEFINE_PROP_BOOL("zero-count-4k", PL080State, zero_count_4k, false),
     DEFINE_PROP_LINK("downstream", PL080State, downstream,
                      TYPE_MEMORY_REGION, MemoryRegion *),
 };

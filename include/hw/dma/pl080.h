@@ -60,9 +60,11 @@ struct PL080State {
     uint32_t req_burst;
     pl080_channel chan[PL080_MAX_CHANNELS];
     int nchannels;
+    bool zero_count_4k;
     /* Flag to avoid recursive DMA invocations.  */
     int running;
     qemu_irq irq;
+    qemu_irq channel_irq[PL080_MAX_CHANNELS];
     qemu_irq interr;
     qemu_irq inttc;
 

@@ -37,6 +37,7 @@ struct L2x0State {
 
     MemoryRegion iomem;
     uint32_t cache_type;
+    uint32_t cache_id;
     uint32_t ctrl;
     uint32_t aux_ctrl;
     uint32_t data_ctrl;
@@ -72,7 +73,7 @@ static uint64_t l2x0_priv_read(void *opaque, hwaddr offset,
     }
     switch (offset) {
     case 0:
-        return CACHE_ID;
+        return s->cache_id;
     case 0x4:
         /* aux_ctrl values affect cache_type values */
         cache_data = (s->aux_ctrl & (7 << 17)) >> 15;
@@ -174,6 +175,7 @@ static void l2x0_priv_init(Object *obj)
 }
 
 static const Property l2x0_properties[] = {
+    DEFINE_PROP_UINT32("cache-id", L2x0State, cache_id, CACHE_ID),
     DEFINE_PROP_UINT32("cache-type", L2x0State, cache_type, 0x1c100100),
 };
 

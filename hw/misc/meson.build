@@ -166,3 +166,6 @@ system_ss.add(when: 'CONFIG_SBSA_REF', if_true: files('sbsa_ec.c'))
 
 # HPPA devices
 system_ss.add(when: 'CONFIG_LASI', if_true: files('lasi.c'))
+
+system_ss.add(when: 'CONFIG_NEX6', if_true: files('bionz_meno.c', 'nex6-ldec.c', 'nex6-adc.c'))
+system_ss.add(when: 'CONFIG_NEX6', if_true: files('nex6-dfe.c', 'nex6-cmpr.c'))

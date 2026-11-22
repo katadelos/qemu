@@ -693,3 +693,18 @@ config ARMSSE
     select UNIMP
     select SSE_COUNTER
     select SSE_TIMER
+
+config NEX6
+    bool
+    default y
+    depends on TCG && ARM
+    select ARM11MPCORE
+    select ARM_GIC
+    select ARM_MPTIMER
+    select PL011
+    select SSI
+    select ONENAND
+    select PL080
+    select PL310
+    select FRAMEBUFFER
+    select UNIMP
