@@ -12,6 +12,7 @@ struct IMX6SLMMDCState {
     SysBusDevice parent_obj;
     MemoryRegion iomem;
     uint64_t ram_size;
+    bool second_chip_select;
     uint32_t regs[0x1000];
 };
 

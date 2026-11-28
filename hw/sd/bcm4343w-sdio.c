@@ -52,6 +52,8 @@ struct BCM4343WState {
     NICState *nic;
     qemu_irq irq, oob_irq;
     bool powered, selected, firmware_running, associated, up, software_oob;
+    bool software_oob_active_low;
+    bool non_removable;
     bool wlfc, wlfc_ready;
     bool bcm43362;
     uint8_t cccr[0x300];
@@ -85,7 +87,8 @@ static void bcm_update_irq(BCM4343WState *s)
     if ((s->cccr[0xf2] & 3) == 3) {
         qemu_set_irq(s->oob_irq, (s->cccr[0xf2] & 4) ? pending : !pending);
     } else {
-        qemu_set_irq(s->oob_irq, pending && s->software_oob);
+        bool asserted = pending && s->software_oob;
+        qemu_set_irq(s->oob_irq, asserted != s->software_oob_active_low);
     }
 }
 
@@ -1019,7 +1022,9 @@ static bool bcm_data_ready(SDState *card)
 
 static bool bcm_inserted(SDState *card)
 {
-    return BCM4343W_SDIO(card)->powered;
+    BCM4343WState *s = BCM4343W_SDIO(card);
+
+    return s->non_removable || s->powered;
 }
 
 static bool bcm_readonly(SDState *card)
@@ -1104,7 +1109,9 @@ static void bcm_power(void *opaque, int line, int level)
         s->powered = !!level;
         trace_bcm4343w_power(s->powered);
         bcm_reset(DEVICE(s));
-        sdbus_set_inserted(SD_BUS(qdev_get_parent_bus(DEVICE(s))), s->powered);
+        if (!s->non_removable) {
+            sdbus_set_inserted(SD_BUS(qdev_get_parent_bus(DEVICE(s))), s->powered);
+        }
     }
 }
 
@@ -1219,6 +1226,9 @@ static void bcm_unrealize(DeviceState *dev)
 
 static const Property bcm_properties[] = {
     DEFINE_NIC_PROPERTIES(BCM4343WState, conf),
+    DEFINE_PROP_BOOL("non-removable", BCM4343WState, non_removable, false),
+    DEFINE_PROP_BOOL("software-oob-active-low", BCM4343WState,
+                     software_oob_active_low, false),
 };
 
 static const VMStateDescription bcm_vmstate = {

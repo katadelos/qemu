@@ -295,7 +295,7 @@ config IMX6SLL_CLARA_HD
     select KOBO_NTX_BUTTONS
     select LM3630A
 
-config IMX6SL_KOBO_GLO_HD
+config IMX6SL_KOBO_E60Q9X
     bool
     default y
     depends on TCG && ARM

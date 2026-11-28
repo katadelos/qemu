@@ -109,9 +109,12 @@ static void imx6sl_mmdc_reset(DeviceState *dev)
 
     memset(s->regs, 0, sizeof(s->regs));
     if (s->ram_size) {
-        /* Match the Wario DCD state that a real i.MX boot ROM applies. */
+        /* The boot ROM programs the LPDDR2 geometry from the board's DCD. */
         s->regs[MDCTL >> 2] = s->ram_size <= 256 * MiB ?
                               0x83010000 : 0x83110000;
+        if (s->second_chip_select) {
+            s->regs[MDCTL >> 2] |= BIT(30); /* SDE_1 */
+        }
         s->regs[MDMISC >> 2] = 0x00001688;
     } else {
         /* Rex boot firmware configures Hynix LPDDR3 with this MDMISC value. */
@@ -123,6 +126,7 @@ static void imx6sl_mmdc_reset(DeviceState *dev)
 
 static const Property imx6sl_mmdc_properties[] = {
     DEFINE_PROP_UINT64("ram-size", IMX6SLMMDCState, ram_size, 0),
+    DEFINE_PROP_BOOL("second-chip-select", IMX6SLMMDCState, second_chip_select, false),
 };
 
 static void imx6sl_mmdc_init(Object *obj)
